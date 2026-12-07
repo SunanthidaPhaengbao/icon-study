@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>การทดลองค้นหาไอคอน (CS384)</title>
+<style>
+  :root { --fg:#111; --bg:#fff; --muted:#666; --accent:#1a5fd0; --line:#ddd; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; background:var(--bg); color:var(--fg);
+    font-family:system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif; }
+  body { touch-action:manipulation; }
+  .screen { display:none; max-width:480px; margin:0 auto; padding:20px 18px 48px; min-height:100vh; }
+  .screen.on { display:block; }
+  h1 { font-size:1.3rem; margin:.2em 0 .6em; }
+  h2 { font-size:1.15rem; }
+  p, li, label { line-height:1.65; }
+  .muted { color:var(--muted); font-size:.92rem; }
+  .btn { display:block; width:100%; padding:14px; font-size:1.05rem; border:0; border-radius:10px;
+    background:var(--accent); color:#fff; margin-top:20px; font-family:inherit; }
+  .btn:disabled { background:#aab3c5; }
+  .btn.secondary { background:#eef2fa; color:var(--accent); }
+  .field { margin:16px 0; }
+  .field > span { display:block; font-weight:600; margin-bottom:6px; }
+  select, input[type=number], input[type=text], textarea { width:100%; font-size:1rem; padding:10px;
+    border:1px solid #bbb; border-radius:8px; font-family:inherit; background:#fff; }
+  .opts label { display:block; padding:5px 0; }
+  .likert { display:flex; justify-content:space-between; gap:4px; }
+  .likert label { flex:1; text-align:center; border:1px solid var(--line); border-radius:8px; padding:8px 0; }
+  .likert input { display:block; margin:0 auto 2px; }
+  .likert-ends { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:4px; }
+
+  /* Material Symbols: same glyph, only FILL differs */
+  .ms { font-family:'Material Symbols Outlined'; font-weight:normal; font-style:normal; line-height:1;
+    letter-spacing:normal; text-transform:none; white-space:nowrap; direction:ltr;
+    font-feature-settings:'liga'; -webkit-font-smoothing:antialiased;
+    font-variation-settings:'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .solid .ms, .ms.solid { font-variation-settings:'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+  #trialScreen { padding-top:10px; }
+  .progress { color:var(--muted); font-size:.85rem; text-align:center; height:1.2em; }
+  #cue { text-align:center; margin:10px 0 14px; font-size:1.1rem; min-height:3.6em; }
+  #cue b { display:block; font-size:1.6rem; margin-top:2px; }
+  #grid { display:grid; grid-template-columns:repeat(4, 72px); grid-auto-rows:72px; gap:6px;
+    justify-content:center; visibility:hidden; min-height:306px; }
+  #grid button { border:0; background:#fff; border-radius:10px; display:flex; align-items:center;
+    justify-content:center; padding:0; color:#111; cursor:pointer; }
+  #grid .ms { font-size:40px; }
+  #startBtn { width:180px; margin:26px auto 0; }
+  .example { display:flex; gap:28px; justify-content:center; margin:10px 0; }
+  .example div { text-align:center; font-size:.9rem; }
+  .example .ms { font-size:44px; display:inline-block; margin:0 3px 4px; }
+  #fallback textarea { height:140px; font-size:.75rem; font-family:monospace; }
+  .err { color:#b00020; }
+</style>
+</head>
+<body>
+
+<!-- 0. โหลดฟอนต์ไอคอน -->
+<section class="screen on" id="loadScreen">
+  <h1>กำลังเตรียมการทดลอง…</h1>
+  <p class="muted" id="loadMsg">กำลังโหลดไอคอน กรุณารอสักครู่</p>
+</section>
+
+<!-- 1. ข้อมูลและความยินยอม -->
+<section class="screen" id="consentScreen">
+  <h1>การทดลอง: การค้นหาไอคอนบนหน้าจอ</h1>
+  <p>งานวิจัยขนาดเล็กในรายวิชา CS384 Human-Computer Interaction มหาวิทยาลัยธรรมศาสตร์</p>
+  <ul>
+    <li>ใช้เวลาประมาณ <b>5 นาที</b></li>
+    <li>คุณจะเห็นชื่อไอคอน แล้วต้อง<b>แตะไอคอนที่ตรงกับชื่อให้เร็วและถูกที่สุด</b></li>
+    <li><b>ไม่เก็บชื่อหรือข้อมูลที่ระบุตัวตน</b> ผลใช้เพื่อการศึกษาเท่านั้น</li>
+    <li>หยุดทำได้ทุกเมื่อ</li>
+  </ul>
+  <p class="muted">แนะนำ: ทำบน<b>มือถือ</b> ถือแนวตั้ง ในที่ที่ไม่มีอะไรรบกวน และทำรวดเดียวจนจบ</p>
+  <label><input type="checkbox" id="consentChk"> ฉันอ่านแล้วและยินยอมเข้าร่วม</label>
+  <button class="btn" id="consentBtn" disabled>ถัดไป</button>
+</section>
+
+<!-- 2. ข้อมูลพื้นฐาน -->
+<section class="screen" id="demoScreen">
+  <h1>ข้อมูลพื้นฐาน</h1>
+  <div class="field"><span>อายุ (ปี)</span><input type="number" id="age" min="10" max="99" inputmode="numeric"></div>
+  <div class="field"><span>เพศ</span>
+    <select id="gender"><option value="">— เลือก —</option><option>ชาย</option><option>หญิง</option><option>อื่น ๆ</option><option>ไม่ระบุ</option></select></div>
+  <div class="field"><span>สถานะ</span>
+    <select id="year"><option value="">— เลือก —</option><option>ปี 1</option><option>ปี 2</option><option>ปี 3</option><option>ปี 4</option><option>ปี 5 ขึ้นไป</option><option>บัณฑิตศึกษา</option><option>ไม่ใช่นักศึกษา</option></select></div>
+  <div class="field"><span>คณะ / สาขา (ไม่บังคับ)</span><input type="text" id="faculty"></div>
+  <div class="field"><span>ตอนนี้ทำบนอุปกรณ์อะไร</span>
+    <select id="device"><option value="">— เลือก —</option><option>มือถือ</option><option>แท็บเล็ต</option><option>คอมพิวเตอร์/โน้ตบุ๊ก</option></select></div>
+  <div class="field"><span>ใช้สมาร์ทโฟนวันละประมาณ</span>
+    <select id="phoneHours"><option value="">— เลือก —</option><option>น้อยกว่า 2 ชม.</option><option>2–4 ชม.</option><option>4–6 ชม.</option><option>มากกว่า 6 ชม.</option></select></div>
+  <div class="field"><span>การมองเห็นขณะทำการทดลอง</span>
+    <select id="vision"><option value="">— เลือก —</option><option>ปกติ</option><option>ใส่แว่น/คอนแทคเลนส์ แล้วเห็นชัด</option><option>มองไม่ค่อยชัด</option></select></div>
+  <p class="err" id="demoErr"></p>
+  <button class="btn" id="demoBtn">ถัดไป</button>
+</section>
+
+<!-- 3. คำชี้แจง + ฝึก -->
+<section class="screen" id="instrScreen">
+  <h1>วิธีทำ</h1>
+  <ol>
+    <li>จะมีชื่อไอคอนขึ้นมา เช่น <b>“ตั้งค่า”</b></li>
+    <li>กดปุ่ม <b>เริ่ม</b> → ไอคอน 16 ตัวจะปรากฏ</li>
+    <li><b>แตะไอคอนที่ตรงกับชื่อ</b> ให้เร็วและถูกที่สุด</li>
+  </ol>
+  <p class="muted">แต่ละข้อจะจับเวลาตั้งแต่กด “เริ่ม” จนแตะไอคอน หากเกิน 10 วินาทีจะข้ามไปข้อถัดไป<br>ก่อนเริ่มจริงจะมีรอบฝึก 4 ข้อ</p>
+  <button class="btn" id="practiceBtn">เริ่มรอบฝึก</button>
+</section>
+
+<!-- 4. หน้าทดลอง (ใช้ร่วมกันทุกช่วง) -->
+<section class="screen" id="trialScreen">
+  <div class="progress" id="progress"></div>
+  <div id="cue"></div>
+  <div id="grid"></div>
+  <button class="btn" id="startBtn">เริ่ม</button>
+</section>
+
+<!-- 5. หน้าพัก/ระหว่างช่วง -->
+<section class="screen" id="breakScreen">
+  <h1 id="breakTitle"></h1>
+  <p id="breakText"></p>
+  <button class="btn" id="breakBtn">ไปต่อ</button>
+</section>
+
+<!-- 6. แบบสอบถามหลังทดลอง -->
+<section class="screen" id="postScreen">
+  <h1>คำถามท้ายการทดลอง</h1>
+  <p class="muted">ไอคอน 2 แบบที่คุณเพิ่งเห็น:</p>
+  <div class="example">
+    <div><span class="ms solid">star</span><span class="ms solid">home</span><br>แบบทึบ</div>
+    <div><span class="ms">star</span><span class="ms">home</span><br>แบบเส้น</div>
+  </div>
+  <div class="field"><span>1. คุณรู้สึกว่าแบบไหน<u>หาเจอง่ายกว่า</u></span>
+    <div class="opts">
+      <label><input type="radio" name="prefEasy" value="solid"> แบบทึบ</label>
+      <label><input type="radio" name="prefEasy" value="outline"> แบบเส้น</label>
+      <label><input type="radio" name="prefEasy" value="same"> พอ ๆ กัน</label>
+    </div></div>
+  <div class="field"><span>2. “ไอคอน<u>แบบทึบ</u> ดูออกง่ายว่าหมายถึงอะไร”</span>
+    <div class="likert" data-name="likSolid"></div>
+    <div class="likert-ends"><span>ไม่เห็นด้วยอย่างยิ่ง</span><span>เห็นด้วยอย่างยิ่ง</span></div></div>
+  <div class="field"><span>3. “ไอคอน<u>แบบเส้น</u> ดูออกง่ายว่าหมายถึงอะไร”</span>
+    <div class="likert" data-name="likOutline"></div>
+    <div class="likert-ends"><span>ไม่เห็นด้วยอย่างยิ่ง</span><span>เห็นด้วยอย่างยิ่ง</span></div></div>
+  <div class="field"><span>4. ถ้าเลือกได้ อยากให้แอปที่ใช้ประจำใช้ไอคอนแบบไหน</span>
+    <div class="opts">
+      <label><input type="radio" name="prefLike" value="solid"> แบบทึบ</label>
+      <label><input type="radio" name="prefLike" value="outline"> แบบเส้น</label>
+      <label><input type="radio" name="prefLike" value="same"> ไม่ต่างกัน</label>
+    </div></div>
+  <div class="field"><span>5. เพราะอะไร (ไม่บังคับ)</span><textarea id="reason" rows="3"></textarea></div>
+  <p class="err" id="postErr"></p>
+  <button class="btn" id="postBtn">ส่งผล</button>
+</section>
+
+<!-- 7. ขอบคุณ -->
+<section class="screen" id="doneScreen">
+  <h1>ขอบคุณที่เข้าร่วมครับ/ค่ะ 🙏</h1>
+  <p id="doneMsg">กำลังส่งผล…</p>
+  <p class="muted">รหัสผู้เข้าร่วม: <b id="pidOut"></b></p>
+  <div id="fallback" style="display:none">
+    <p class="err">ส่งผลอัตโนมัติไม่สำเร็จ กรุณากด “คัดลอกผล” แล้วส่งข้อความนี้ให้ผู้วิจัย</p>
+    <textarea id="fallbackText" readonly></textarea>
+    <button class="btn secondary" id="copyBtn">คัดลอกผล</button>
+    <button class="btn" id="retryBtn">ลองส่งอีกครั้ง</button>
+  </div>
+</section>
+
+<script>
+/* ===================== ตั้งค่า ===================== */
+// วาง URL ของ Google Apps Script Web App (ลงท้ายด้วย /exec) ตรงนี้
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxxPnUpXu69HN-BJGMlxpBoPGMxGVfmSK4gz8SKVSJS4LREaPUl7S2cNwwZIWrF7cvD/exec";
+
+const TIMEOUT_MS = 10000;
+
+// ไอคอนจาก Material Symbols ชุดเดียวกัน ต่างกันแค่ FILL 0 (เส้น) / 1 (ทึบ)
+const SETS = {
+  A: [
+    ["home","หน้าหลัก"], ["favorite","ถูกใจ"], ["star","ให้คะแนน"], ["settings","ตั้งค่า"],
+    ["notifications","การแจ้งเตือน"], ["person","โปรไฟล์"], ["mail","อีเมล"], ["delete","ลบ"],
+    ["shopping_cart","ตะกร้าสินค้า"], ["lock","ล็อก"], ["calendar_month","ปฏิทิน"], ["chat","แชท"],
+    ["photo_camera","กล้อง"], ["call","โทรออก"], ["location_on","ตำแหน่ง"], ["bookmark","บุ๊กมาร์ก"]
+  ],
+  B: [
+    ["folder","โฟลเดอร์"], ["cloud","คลาวด์"], ["lightbulb","ไอเดีย"], ["thumb_up","ไลก์"],
+    ["visibility","แสดงรหัสผ่าน"], ["headphones","หูฟัง"], ["info","ข้อมูลเพิ่มเติม"], ["help","ช่วยเหลือ"],
+    ["credit_card","บัตรเครดิต"], ["image","รูปภาพ"], ["description","เอกสาร"], ["flag","ปักธง"],
+    ["shield","ความปลอดภัย"], ["map","แผนที่"], ["alarm","นาฬิกาปลุก"], ["print","พิมพ์"]
+  ]
+};
+const PRACTICE_POOL = ["key","pets","light_mode","eco","rocket_launch","local_cafe","directions_car","train",
+  "savings","sports_soccer","palette","cake","local_florist","umbrella","forest","bolt"];
+const PRACTICE_TRIALS = [["pets","สัตว์เลี้ยง","solid"],["local_cafe","กาแฟ","outline"],
+  ["directions_car","รถยนต์","solid"],["cake","วันเกิด","outline"]];
+
+// Counterbalancing 4 กลุ่ม: สลับทั้งลำดับรูปแบบ (ทึบ/เส้น) และชุดไอคอน (A/B)
+const GROUPS = {
+  1: [{style:"solid",  set:"A"}, {style:"outline", set:"B"}],
+  2: [{style:"outline",set:"A"}, {style:"solid",   set:"B"}],
+  3: [{style:"solid",  set:"B"}, {style:"outline", set:"A"}],
+  4: [{style:"outline",set:"B"}, {style:"solid",   set:"A"}]
+};
+
+/* ===================== สถานะ ===================== */
+const params = new URLSearchParams(location.search);
+const QUICK = params.get("quick") === "1";           // โหมดทดสอบโค้ด: ข้อมูลนี้ห้ามนำไปวิเคราะห์
+let group = parseInt(params.get("g"), 10);
+if (!GROUPS[group]) group = 1 + Math.floor(Math.random() * 4);
+const pid = "P" + Math.random().toString(36).slice(2, 8).toUpperCase();
+const participant = { pid, group, quick: QUICK, started_at: new Date().toISOString(),
+  screen_w: screen.width, screen_h: screen.height, vw: innerWidth, vh: innerHeight,
+  dpr: devicePixelRatio, ua: navigator.userAgent };
+const trials = [];
+let interrupted = false;
+document.addEventListener("visibilitychange", () => { if (document.hidden) interrupted = true; });
+
+const $ = id => document.getElementById(id);
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.remove("on")); $(id).classList.add("on"); scrollTo(0, 0); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function backup() { try { localStorage.setItem("iconexp_" + pid, JSON.stringify({ participant, trials })); } catch (e) {} }
+
+/* ===================== โหลดฟอนต์ (ต้องโหลดเสร็จก่อน ไม่งั้นจะเห็นชื่อภาษาอังกฤษแทนไอคอน) ===================== */
+(function loadFont() {
+  const names = [...new Set([...SETS.A, ...SETS.B].map(x => x[0]).concat(PRACTICE_POOL))].sort();
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  link.href = "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names="
+    + names.join(",") + "&display=block";
+  document.head.appendChild(link);
+  const fail = () => { $("loadMsg").innerHTML = '<span class="err">โหลดไอคอนไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วรีเฟรชหน้านี้</span>'; };
+  const timer = setTimeout(fail, 15000);
+  link.onload = () => {
+    document.fonts.load("40px 'Material Symbols Outlined'", "home").then(() => {
+      // ตรวจว่าฟอนต์ทำงานจริง: ลิเกเจอร์ "settings" ต้องกว้างเท่าไอคอน 1 ตัว ไม่ใช่ข้อความยาว
+      const probe = document.createElement("span");
+      probe.className = "ms"; probe.style.cssText = "font-size:40px;position:absolute;visibility:hidden";
+      probe.textContent = "settings"; document.body.appendChild(probe);
+      const ok = probe.getBoundingClientRect().width < 60; probe.remove();
+      clearTimeout(timer);
+      if (ok) show("consentScreen"); else fail();
+    }, fail);
+  };
+  link.onerror = () => { clearTimeout(timer); fail(); };
+})();
+
+/* ===================== ความยินยอม + ข้อมูลพื้นฐาน ===================== */
+$("consentChk").onchange = e => { $("consentBtn").disabled = !e.target.checked; };
+$("consentBtn").onclick = () => show("demoScreen");
+$("demoBtn").onclick = () => {
+  const v = id => $(id).value.trim();
+  const age = parseInt(v("age"), 10);
+  if (!(age >= 10 && age <= 99) || !v("gender") || !v("year") || !v("device") || !v("phoneHours") || !v("vision")) {
+    $("demoErr").textContent = "กรุณากรอกให้ครบทุกข้อ (ยกเว้นคณะ/สาขา)"; return;
+  }
+  Object.assign(participant, { age, gender: v("gender"), year: v("year"), faculty: v("faculty"),
+    device: v("device"), phone_hours: v("phoneHours"), vision: v("vision") });
+  show("instrScreen");
+};
+
+/* ===================== ตัวรันการทดลอง ===================== */
+function runBlock(list, meta, onDone) {
+  // list: [{icon,label,style,pool:[16 icon names]}]
+  let i = 0;
+  const grid = $("grid"), startBtn = $("startBtn");
+  function nextCue() {
+    if (i >= list.length) { onDone(); return; }
+    const t = list[i];
+    $("progress").textContent = meta.title + " · ข้อ " + (i + 1) + "/" + list.length;
+    $("cue").innerHTML = "แตะไอคอน<b>" + t.label + "</b>";
+    grid.style.visibility = "hidden"; grid.innerHTML = "";
+    startBtn.style.visibility = "visible"; startBtn.disabled = true;
+    setTimeout(() => { startBtn.disabled = false; }, 300);   // กันแตะซ้ำโดยไม่ตั้งใจ
+    startBtn.onclick = () => runTrial(t);
+    show("trialScreen");
+  }
+  function runTrial(t) {
+    startBtn.disabled = true; startBtn.style.visibility = "hidden";
+    const order = shuffle(t.pool);
+    grid.className = t.style === "solid" ? "solid" : "";
+    grid.innerHTML = "";
+    order.forEach(name => {
+      const b = document.createElement("button");
+      b.innerHTML = '<span class="ms">' + name + "</span>";
+      b.dataset.name = name; b.setAttribute("aria-label", "icon");
+      grid.appendChild(b);
+    });
+    interrupted = false;
+    let t0 = null, finished = false, to = null;
+    const finish = (chosen) => {
+      if (finished) return; finished = true; clearTimeout(to);
+      const rt = chosen === null ? null : Math.round(performance.now() - t0);
+      trials.push({ pid, group, practice: meta.practice ? 1 : 0, block: meta.block, style: t.style, set: meta.set,
+        trial: i + 1, target: t.icon, label: t.label, chosen: chosen === null ? "" : chosen,
+        correct: chosen === t.icon ? 1 : 0, rt_ms: rt, timeout: chosen === null ? 1 : 0,
+        pos: order.indexOf(t.icon), interrupted: interrupted ? 1 : 0 });
+      backup();
+      i++; nextCue();
+    };
+    grid.onpointerdown = e => {
+      const b = e.target.closest("button"); if (!b || t0 === null) return;
+      e.preventDefault(); finish(b.dataset.name);
+    };
+    grid.style.visibility = "visible";
+    // เริ่มจับเวลาเมื่อเบราว์เซอร์วาดตารางขึ้นจอแล้ว (หลัง 2 frame)
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      t0 = performance.now();
+      to = setTimeout(() => finish(null), TIMEOUT_MS);
+    }));
+  }
+  nextCue();
+}
+
+function buildBlock(n) {
+  const cond = GROUPS[group][n - 1];
+  const pool = SETS[cond.set].map(x => x[0]);
+  let items = shuffle(SETS[cond.set]);
+  if (QUICK) items = items.slice(0, 2);
+  return { cond, list: items.map(([icon, label]) => ({ icon, label, style: cond.style, pool })) };
+}
+
+$("practiceBtn").onclick = () => {
+  const list = PRACTICE_TRIALS.map(([icon, label, style]) => ({ icon, label, style, pool: PRACTICE_POOL }));
+  runBlock(list, { title: "รอบฝึก", practice: true, block: 0, set: "P" }, () => {
+    $("breakTitle").textContent = "จบรอบฝึกแล้ว";
+    $("breakText").textContent = "ต่อไปคือการทดลองจริง ช่วงที่ 1 (16 ข้อ) ทำให้เร็วและถูกที่สุดนะ";
+    $("breakBtn").onclick = () => startBlock(1);
+    show("breakScreen");
+  });
+};
+
+function startBlock(n) {
+  const { cond, list } = buildBlock(n);
+  runBlock(list, { title: "ช่วงที่ " + n, block: n, set: cond.set }, () => {
+    if (n === 1) {
+      $("breakTitle").textContent = "จบช่วงที่ 1 แล้ว";
+      $("breakText").textContent = "พักสายตาได้สักครู่ แล้วกด “ไปต่อ” เพื่อเริ่มช่วงที่ 2 (16 ข้อ)";
+      $("breakBtn").onclick = () => startBlock(2);
+      show("breakScreen");
+    } else {
+      show("postScreen");
+    }
+  });
+}
+
+/* ===================== แบบสอบถามท้าย ===================== */
+document.querySelectorAll(".likert").forEach(box => {
+  for (let k = 1; k <= 5; k++) box.insertAdjacentHTML("beforeend",
+    '<label><input type="radio" name="' + box.dataset.name + '" value="' + k + '">' + k + "</label>");
+});
+const radio = name => (document.querySelector('input[name="' + name + '"]:checked') || {}).value || "";
+
+function summarize(style) {
+  const ts = trials.filter(t => !t.practice && t.style === style);
+  const ok = ts.filter(t => t.correct && !t.interrupted);
+  const mean = ok.length ? Math.round(ok.reduce((s, t) => s + t.rt_ms, 0) / ok.length) : "";
+  return { acc: ts.length ? +(ts.filter(t => t.correct).length / ts.length).toFixed(3) : "", mean };
+}
+
+$("postBtn").onclick = () => {
+  const prefEasy = radio("prefEasy"), likS = radio("likSolid"), likO = radio("likOutline"), prefLike = radio("prefLike");
+  if (!prefEasy || !likS || !likO || !prefLike) { $("postErr").textContent = "กรุณาตอบข้อ 1–4 ให้ครบ"; return; }
+  const s = summarize("solid"), o = summarize("outline");
+  Object.assign(participant, { pref_easy: prefEasy, likert_solid: +likS, likert_outline: +likO, pref_like: prefLike,
+    reason: $("reason").value.trim(), acc_solid: s.acc, acc_outline: o.acc, mean_rt_solid: s.mean,
+    mean_rt_outline: o.mean, finished_at: new Date().toISOString() });
+  backup();
+  $("pidOut").textContent = pid;
+  show("doneScreen");
+  send();
+};
+
+/* ===================== ส่งผล ===================== */
+async function send() {
+  const payload = JSON.stringify({ participant, trials });
+  $("fallbackText").value = payload;
+  if (!ENDPOINT) { $("doneMsg").textContent = "บันทึกผลไว้ในเครื่องแล้ว (ยังไม่ได้ตั้งค่าที่ส่งผล)"; $("fallback").style.display = "block"; return; }
+  try {
+    await fetch(ENDPOINT, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: payload });
+    $("doneMsg").textContent = "ส่งผลเรียบร้อยแล้ว ปิดหน้านี้ได้เลย";
+    $("fallback").style.display = "none";
+  } catch (e) {
+    $("doneMsg").textContent = "";
+    $("fallback").style.display = "block";
+  }
+}
+$("retryBtn").onclick = send;
+$("copyBtn").onclick = () => { const ta = $("fallbackText"); ta.select(); navigator.clipboard ? navigator.clipboard.writeText(ta.value) : document.execCommand("copy"); $("copyBtn").textContent = "คัดลอกแล้ว ✓"; };
+</script>
+</body>
+</html>
