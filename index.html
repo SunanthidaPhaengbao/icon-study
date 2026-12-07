@@ -7,7 +7,7 @@
 <title>การทดลองค้นหาไอคอน (CS384)</title>
 <style>
   :root {
-    /* ตำแหน่งปุ่ม = ใต้ตารางไอคอนของหน้าทดลองพอดี แล้วล็อกความสูงนี้ให้ทุกหน้า */
+    /* หน้าทดลอง: ปุ่มอยู่ใต้ตารางไอคอน / หน้าอื่น: ปุ่มอยู่ล่างจอ */
     --trialTop:calc(clamp(40px, 10vh, 96px) + env(safe-area-inset-top));
     --cueH:78px; --cell:72px; --gridH:calc(var(--cell) * 4 + 18px);
     --btnTop:calc(var(--trialTop) + var(--cueH) + var(--gridH) + 24px);
@@ -19,22 +19,23 @@
   input, textarea { -webkit-user-select:text; user-select:text; }
   /* เนื้อหาอยู่ระดับสายตา: ช่องว่างบน:ล่าง = 2:3 (ถ้าเนื้อหายาวจะเลื่อนลงได้ตามปกติ) */
   .screen { display:none; flex-direction:column; max-width:480px; margin:0 auto;
-    padding:24px 18px calc(100vh - var(--btnTop) + 16px); min-height:100vh; }
-  @supports (height:1dvh) { .screen { padding-bottom:calc(100dvh - var(--btnTop) + 16px); min-height:100dvh; } }
+    padding:24px 18px calc(120px + env(safe-area-inset-bottom)); min-height:100vh; min-height:100dvh; }
   .screen.on { display:flex; }
   .screen::before { content:""; flex:2 1 0; }
   .screen::after  { content:""; flex:3 1 0; }
   /* ปุ่มหลักทุกหน้าอยู่ตำแหน่งเดียวกัน: ล่างกลางจอ (โซนนิ้วโป้ง) */
   .btn.primary { position:fixed; left:50%; transform:translateX(-50%); margin:0;
-    top:var(--btnTop); width:min(444px, calc(100% - 36px)); height:56px; padding:0; z-index:5; }
+    bottom:calc(32px + env(safe-area-inset-bottom)); width:min(444px, calc(100% - 36px)); height:56px; padding:0; z-index:5; }
   .locked { pointer-events:none; }
   /* พื้นขาวใต้ปุ่ม: หน้าที่เนื้อหายาวจะเลื่อนอยู่เหนือปุ่ม ไม่ทะลุลงมาใต้ปุ่ม */
-  #btnShade { position:fixed; left:0; right:0; bottom:0; top:calc(var(--btnTop) - 14px); background:#fff; z-index:4; }
-  #loadScreen.on ~ #btnShade, #alreadyScreen.on ~ #btnShade, #doneScreen.on ~ #btnShade { display:none; }
-  #trialScreen { padding-top:var(--trialTop); }
+  #btnShade { position:fixed; left:0; right:0; bottom:0; height:calc(102px + env(safe-area-inset-bottom)); background:#fff; z-index:4; }
+  #loadScreen.on ~ #btnShade, #alreadyScreen.on ~ #btnShade, #doneScreen.on ~ #btnShade, #trialScreen.on ~ #btnShade { display:none; }
+  /* หน้าทดลอง: ปุ่ม "เริ่ม" อยู่ใต้ตารางไอคอนพอดี */
+  #trialScreen { padding-top:var(--trialTop); padding-bottom:0; }
+  #trialScreen .btn.primary { top:var(--btnTop); bottom:auto; }
   #trialScreen::before, #trialScreen::after { display:none; }
   #demoErr, #postErr { position:fixed; left:0; right:0; text-align:center; margin:0; z-index:5;
-    top:calc(var(--btnTop) + 64px); }
+    bottom:calc(96px + env(safe-area-inset-bottom)); }
   #demoErr:empty, #postErr:empty { display:none; }
   #demoErr:not(:empty), #postErr:not(:empty) { background:#fff3f4; padding:8px; }
   #rotate { display:none; position:fixed; inset:0; background:#fff; z-index:99; align-items:center;
