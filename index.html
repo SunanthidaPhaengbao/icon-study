@@ -48,6 +48,7 @@
   .lang { text-align:right; font-size:.9rem; margin-bottom:6px; }
   .lang a { color:var(--accent); text-decoration:none; padding:4px 6px; }
   .lang a.on { font-weight:700; text-decoration:underline; }
+  .qi { font-size:22px; vertical-align:-5px; font-style:normal; }
   .likert-ends { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:4px; }
 
   /* Material Symbols: same glyph, only FILL differs */
@@ -165,10 +166,10 @@
       <label><input type="radio" name="prefEasy" value="outline"> <span data-i18n="outline">แบบเส้น</span></label>
       <label><input type="radio" name="prefEasy" value="same"> <span data-i18n="same_easy">พอ ๆ กัน</span></label>
     </div></div>
-  <div class="field"><span data-i18n="q2">2. “ไอคอน<u>แบบทึบ</u> ดูออกง่ายว่าหมายถึงอะไร”</span>
+  <div class="field"><span data-i18n="q2">2. คุณเห็นด้วยแค่ไหน: “ไอคอน<u>แบบทึบ</u> <i class="ms solid qi">star</i> เข้าใจความหมายได้ง่าย”</span>
     <div class="likert" data-name="likSolid"></div>
     <div class="likert-ends"><span>ไม่เห็นด้วยอย่างยิ่ง</span><span>เห็นด้วยอย่างยิ่ง</span></div></div>
-  <div class="field"><span data-i18n="q3">3. “ไอคอน<u>แบบเส้น</u> ดูออกง่ายว่าหมายถึงอะไร”</span>
+  <div class="field"><span data-i18n="q3">3. คุณเห็นด้วยแค่ไหน: “ไอคอน<u>แบบเส้น</u> <i class="ms qi">star</i> เข้าใจความหมายได้ง่าย”</span>
     <div class="likert" data-name="likOutline"></div>
     <div class="likert-ends"><span>ไม่เห็นด้วยอย่างยิ่ง</span><span>เห็นด้วยอย่างยิ่ง</span></div></div>
   <div class="field"><span data-i18n="q4">4. ถ้าเลือกได้ อยากให้แอปที่ใช้ประจำใช้ไอคอนแบบไหน</span>
@@ -250,8 +251,8 @@ const EN = {
   i_note:"Each trial is timed from tapping “Start” until you tap an icon. After 10 seconds it moves on automatically.<br>There are 4 practice trials first.",
   practice_btn:"Start practice", start:"Start", continue:"Continue",
   post_h:"Final questions", post_intro:"The two icon styles you just saw:", solid:"Solid", outline:"Outline",
-  q1:"1. Which style felt <u>easier to find</u>?", q2:"2. “<u>Solid</u> icons are easy to understand”",
-  q3:"3. “<u>Outline</u> icons are easy to understand”", q4:"4. If you could choose, which style would you want in the apps you use?",
+  q1:"1. Which style felt <u>easier to find</u>?", q2:"2. How much do you agree: “<u>Solid</u> icons <i class=\"ms solid qi\">star</i> are easy to understand”",
+  q3:"3. How much do you agree: “<u>Outline</u> icons <i class=\"ms qi\">star</i> are easy to understand”", q4:"4. If you could choose, which style would you want in the apps you use?",
   q5:"5. Why? (optional)", same_easy:"About the same", same_like:"No preference", submit:"Submit",
   done_h:"Thank you for taking part 🙏", pid_label:"Participant code:",
   fb_err:"Automatic sending failed. Please tap “Copy results” and send the text to the researcher.",
