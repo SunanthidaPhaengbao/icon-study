@@ -6,7 +6,12 @@
 <meta name="color-scheme" content="light only">
 <title>การทดลองค้นหาไอคอน (CS384)</title>
 <style>
-  :root { --fg:#111; --bg:#fff; --muted:#666; --accent:#1a5fd0; --line:#ddd; }
+  :root {
+    /* ตำแหน่งปุ่ม = ใต้ตารางไอคอนของหน้าทดลองพอดี แล้วล็อกความสูงนี้ให้ทุกหน้า */
+    --trialTop:calc(clamp(40px, 10vh, 96px) + env(safe-area-inset-top));
+    --cueH:78px; --cell:72px; --gridH:calc(var(--cell) * 4 + 18px);
+    --btnTop:calc(var(--trialTop) + var(--cueH) + var(--gridH) + 24px);
+    --fg:#111; --bg:#fff; --muted:#666; --accent:#1a5fd0; --line:#ddd; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html, body { margin:0; background:var(--bg); color:var(--fg);
     font-family:system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", "Sarabun", sans-serif; }
@@ -14,20 +19,27 @@
   input, textarea { -webkit-user-select:text; user-select:text; }
   /* เนื้อหาอยู่ระดับสายตา: ช่องว่างบน:ล่าง = 2:3 (ถ้าเนื้อหายาวจะเลื่อนลงได้ตามปกติ) */
   .screen { display:none; flex-direction:column; max-width:480px; margin:0 auto;
-    padding:24px 18px calc(120px + env(safe-area-inset-bottom)); min-height:100vh; min-height:100dvh; }
+    padding:24px 18px calc(100vh - var(--btnTop) + 16px); min-height:100vh; }
+  @supports (height:1dvh) { .screen { padding-bottom:calc(100dvh - var(--btnTop) + 16px); min-height:100dvh; } }
   .screen.on { display:flex; }
   .screen::before { content:""; flex:2 1 0; }
   .screen::after  { content:""; flex:3 1 0; }
   /* ปุ่มหลักทุกหน้าอยู่ตำแหน่งเดียวกัน: ล่างกลางจอ (โซนนิ้วโป้ง) */
   .btn.primary { position:fixed; left:50%; transform:translateX(-50%); margin:0;
-    bottom:calc(32px + env(safe-area-inset-bottom)); width:min(444px, calc(100% - 36px)); height:56px; padding:0; z-index:5; }
+    top:var(--btnTop); width:min(444px, calc(100% - 36px)); height:56px; padding:0; z-index:5; }
   .locked { pointer-events:none; }
+  /* พื้นขาวใต้ปุ่ม: หน้าที่เนื้อหายาวจะเลื่อนอยู่เหนือปุ่ม ไม่ทะลุลงมาใต้ปุ่ม */
+  #btnShade { position:fixed; left:0; right:0; bottom:0; top:calc(var(--btnTop) - 14px); background:#fff; z-index:4; }
+  #loadScreen.on ~ #btnShade, #alreadyScreen.on ~ #btnShade, #doneScreen.on ~ #btnShade { display:none; }
+  #trialScreen { padding-top:var(--trialTop); }
+  #trialScreen::before, #trialScreen::after { display:none; }
   #demoErr, #postErr { position:fixed; left:0; right:0; text-align:center; margin:0; z-index:5;
-    bottom:calc(96px + env(safe-area-inset-bottom)); }
+    top:calc(var(--btnTop) + 64px); }
   #demoErr:empty, #postErr:empty { display:none; }
   #demoErr:not(:empty), #postErr:not(:empty) { background:#fff3f4; padding:8px; }
   #rotate { display:none; position:fixed; inset:0; background:#fff; z-index:99; align-items:center;
     justify-content:center; text-align:center; padding:24px; font-size:1.1rem; }
+  @supports (height:1dvh) { :root { --trialTop:calc(clamp(40px, 10dvh, 96px) + env(safe-area-inset-top)); } }
   @media (orientation:landscape) and (max-height:500px) { #rotate { display:flex; } }
   h1 { font-size:1.3rem; margin:.2em 0 .6em; }
   h2 { font-size:1.15rem; }
@@ -60,11 +72,11 @@
 
   .progress { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:0; right:0;
     color:var(--muted); font-size:.85rem; text-align:center; }
-  #cue { text-align:center; margin:0 0 14px; font-size:1.1rem; min-height:3.6em; }
+  #cue { text-align:center; margin:0; height:var(--cueH); font-size:1.1rem; overflow:hidden; }
   #cue .fb { display:block; font-size:1.4rem; padding-top:.6em; }
   #cue b { display:block; font-size:1.6rem; margin-top:2px; }
-  #grid { display:grid; grid-template-columns:repeat(4, 72px); grid-auto-rows:72px; gap:6px;
-    justify-content:center; visibility:hidden; min-height:306px; }
+  #grid { display:grid; grid-template-columns:repeat(4, var(--cell)); grid-auto-rows:var(--cell); gap:6px;
+    justify-content:center; visibility:hidden; height:var(--gridH); }
   #grid button { border:0; background:#fff; border-radius:10px; display:flex; align-items:center;
     justify-content:center; padding:0; color:#111; cursor:pointer; }
   #grid .ms { font-size:40px; }
@@ -73,6 +85,8 @@
   .example .ms { font-size:44px; display:inline-block; margin:0 3px 4px; }
   #fallback textarea { height:140px; font-size:.75rem; font-family:monospace; }
   .err { color:#b00020; }
+  /* จอเตี้ย (เช่น iPhone SE): ย่อตารางไอคอนเล็กน้อยให้พอดีเหนือปุ่ม */
+  @media (max-height:640px) { :root { --cell:64px; --cueH:70px; } }
 </style>
 </head>
 <body>
@@ -195,6 +209,8 @@
     <button class="btn" id="retryBtn" data-i18n="retry">ลองส่งอีกครั้ง</button>
   </div>
 </section>
+
+<div id="btnShade"></div>
 
 <script>
 /* ===================== ตั้งค่า ===================== */
