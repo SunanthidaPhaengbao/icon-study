@@ -64,12 +64,14 @@
   .qi { font-size:22px; vertical-align:-5px; font-style:normal; }
   .likert-ends { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin-top:4px; }
 
-  /* Material Symbols: same glyph, only FILL differs */
-  .ms { font-family:'Material Symbols Outlined'; font-weight:normal; font-style:normal; line-height:1;
+  /* Material Symbols (wght 400, opsz 24): ไฟล์ฟอนต์แยก 2 ไฟล์ FILL 0 = เส้น, FILL 1 = ทึบ
+     ใช้ไฟล์แยกแทนแกน variable font เพราะบางเบราว์เซอร์ไม่แสดงแกน FILL (เห็นแบบเส้นทั้งคู่) */
+  @font-face { font-family:'IconOutline'; src:url('fonts/icons-outline.woff2') format('woff2'); font-display:block; }
+  @font-face { font-family:'IconSolid'; src:url('fonts/icons-solid.woff2') format('woff2'); font-display:block; }
+  .ms { font-family:'IconOutline'; font-weight:normal; font-style:normal; line-height:1;
     letter-spacing:normal; text-transform:none; white-space:nowrap; direction:ltr;
-    font-feature-settings:'liga'; -webkit-font-smoothing:antialiased;
-    font-variation-settings:'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
-  .solid .ms, .ms.solid { font-variation-settings:'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    font-feature-settings:'liga'; -webkit-font-smoothing:antialiased; }
+  .solid .ms, .ms.solid { font-family:'IconSolid'; }
 
   .progress { position:fixed; top:calc(10px + env(safe-area-inset-top)); left:0; right:0;
     color:var(--muted); font-size:.85rem; text-align:center; }
@@ -283,14 +285,14 @@ const OPT_EN = { "— เลือก —":"— select —", "ชาย":"Male",
   "ปกติ":"Normal", "ใส่แว่น/คอนแทคเลนส์ แล้วเห็นชัด":"Glasses / contacts, seeing clearly", "มองไม่ค่อยชัด":"Not seeing clearly" };
 // ข้อความที่สร้างด้วย JS
 const MSG = {
-  th: { load_fail:"โหลดไอคอนไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วรีเฟรชหน้านี้", practice:"รอบฝึก", block:"ช่วงที่ ", item:" · ข้อ ",
+  th: { load_fail:"โหลดไอคอนไม่สำเร็จ กรุณาเช็กอินเทอร์เน็ตแล้วรีเฟรชหน้านี้", fill_fail:"เบราว์เซอร์นี้แสดงไอคอนไม่ถูกต้อง กรุณาคัดลอกลิงก์ไปเปิดใน Safari หรือ Chrome แทนนะคะ", practice:"รอบฝึก", block:"ช่วงที่ ", item:" · ข้อ ",
         tap:"แตะไอคอน", ok:"✓ ถูกต้อง", wrong:"✗ ยังไม่ใช่", timeout:"⏱ หมดเวลา",
         p_end_h:"จบรอบฝึกแล้ว", p_end:"ต่อไปคือการทดลองจริง ช่วงที่ 1 (16 ข้อ) ทำให้เร็วและถูกที่สุดนะคะ",
         b1_h:"จบช่วงที่ 1 แล้ว", b1:"พักสายตาได้สักครู่ แล้วกด “ไปต่อ” เพื่อเริ่มช่วงที่ 2 (16 ข้อ)",
         demo_err:"กรุณากรอกให้ครบทุกข้อ (ยกเว้นคณะ/สาขา)", post_err:"กรุณาตอบข้อ 1–4 ให้ครบ",
         sending:"กำลังส่งผล…", sent:"ส่งผลเรียบร้อยแล้ว ปิดหน้านี้ได้เลยค่ะ", local:"บันทึกผลไว้ในเครื่องแล้ว (ยังไม่ได้ตั้งค่าที่ส่งผล)",
         copied:"คัดลอกแล้ว ✓", lik_lo:"ไม่เห็นด้วยอย่างยิ่ง", lik_hi:"เห็นด้วยอย่างยิ่ง" },
-  en: { load_fail:"Could not load the icons. Please check your internet connection and refresh.", practice:"Practice", block:"Part ", item:" · Trial ",
+  en: { load_fail:"Could not load the icons. Please check your internet connection and refresh.", fill_fail:"This browser cannot display the icons correctly. Please open the link in Safari or Chrome instead.", practice:"Practice", block:"Part ", item:" · Trial ",
         tap:"Tap the icon", ok:"✓ Correct", wrong:"✗ Not quite", timeout:"⏱ Time's up",
         p_end_h:"Practice finished", p_end:"Next is the real test, Part 1 (16 trials). Be as quick and accurate as you can.",
         b1_h:"Part 1 finished", b1:"Rest your eyes for a moment, then tap “Continue” to start Part 2 (16 trials).",
@@ -349,29 +351,37 @@ function backup() { try { localStorage.setItem("iconexp_" + pid, JSON.stringify(
 
 /* ===================== โหลดฟอนต์ (ต้องโหลดเสร็จก่อน ไม่งั้นจะเห็นชื่อภาษาอังกฤษแทนไอคอน) ===================== */
 (function loadFont() {
-  const names = [...new Set([...SETS.A, ...SETS.B].map(x => x[0]).concat(PRACTICE_POOL))].sort();
-  const link = document.createElement("link");
-  link.rel = "stylesheet";
-  link.href = "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&icon_names="
-    + names.join(",") + "&display=block";
-  document.head.appendChild(link);
   const fail = () => { $("loadMsg").innerHTML = '<span class="err">' + M("load_fail") + '</span>'; };
   const timer = setTimeout(fail, 15000);
-  link.onload = () => {
-    document.fonts.load("40px 'Material Symbols Outlined'", "home").then(() => {
-      // ตรวจว่าฟอนต์ทำงานจริง: ลิเกเจอร์ "settings" ต้องกว้างเท่าไอคอน 1 ตัว ไม่ใช่ข้อความยาว
-      const probe = document.createElement("span");
-      probe.className = "ms"; probe.style.cssText = "font-size:40px;position:absolute;visibility:hidden";
-      probe.textContent = "settings"; document.body.appendChild(probe);
-      const ok = probe.getBoundingClientRect().width < 60; probe.remove();
-      clearTimeout(timer);
-      if (!ok) { fail(); return; }
-      groupReady.then(() => {
-        if (!QUICK && localStorage.getItem(DONE_KEY)) show("alreadyScreen"); else show("consentScreen");
+  Promise.all([document.fonts.load("40px IconOutline", "home"), document.fonts.load("40px IconSolid", "home")]).then(() => {
+    // ตรวจ 1: ลิเกเจอร์ทำงาน ("settings" ต้องกว้างเท่าไอคอน 1 ตัว ไม่ใช่ข้อความยาว)
+    const probe = document.createElement("span");
+    probe.className = "ms"; probe.style.cssText = "font-size:40px;position:absolute;visibility:hidden";
+    probe.textContent = "settings"; document.body.appendChild(probe);
+    const okLiga = probe.getBoundingClientRect().width < 60; probe.remove();
+    // ตรวจ 2: แบบทึบต้องมีพิกเซลสีเข้มมากกว่าแบบเส้นจริง ๆ (กันเครื่องที่แสดงเป็นแบบเส้นทั้งคู่)
+    const ink = fam => {
+      const c = document.createElement("canvas"); c.width = c.height = 60;
+      const x = c.getContext("2d"); x.fillStyle = "#000"; x.font = "48px " + fam; x.textBaseline = "top";
+      let n = 0;
+      ["home", "star", "favorite", "lock"].forEach(w => {
+        x.clearRect(0, 0, 60, 60); x.fillText(w, 4, 4);
+        const d = x.getImageData(0, 0, 60, 60).data;
+        for (let i = 3; i < d.length; i += 4) if (d[i] > 128) n++;
       });
-    }, fail);
-  };
-  link.onerror = () => { clearTimeout(timer); fail(); };
+      return n;
+    };
+    const o = ink("IconOutline"), sd = ink("IconSolid");
+    participant.fill_check = o ? +(sd / o).toFixed(2) : 0;
+    clearTimeout(timer);
+    if (!okLiga) { fail(); return; }
+    if (!(participant.fill_check > 1.3)) {
+      $("loadMsg").innerHTML = '<span class="err">' + M("fill_fail") + '</span>'; return;
+    }
+    groupReady.then(() => {
+      if (!QUICK && localStorage.getItem(DONE_KEY)) show("alreadyScreen"); else show("consentScreen");
+    });
+  }, fail);
 })();
 
 /* ===================== ภาษา ===================== */
